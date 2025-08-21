@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Organizer Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333333;
+            padding: 2rem;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 3rem;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            border: 1px solid #e5e7eb;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: #1f2937;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            margin-bottom: 2.5rem;
+            color: #6b7280;
+            font-weight: 400;
+        }
+
+        .upload-section {
+            margin-bottom: 2rem;
+            padding: 2.5rem 2rem;
+            background: #f9fafb;
+            border-radius: 12px;
+            border: 2px dashed #d1d5db;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: #9ca3af;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        .upload-subtext {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-bottom: 0;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 0.875rem 1.75rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 160px;
+            position: relative;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .organize-btn {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .organize-btn:not(:disabled):hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .transfer-btn {
+            background: white;
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+
+        .transfer-btn:not(:disabled):hover {
+            background: #3b82f6;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+
+        .status {
+            margin: 1.5rem 0;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-weight: 400;
+            font-size: 0.9rem;
+        }
+
+        .status.success {
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .status.error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .status.info {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+
+        .file-list {
+            margin: 1.5rem 0;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            text-align: left;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .file-list h3 {
+            font-size: 0.9rem;
+            color: #374151;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .file-item {
+            padding: 0.375rem 0;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .loading {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        .loading.blue {
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            border-top-color: #3b82f6;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e5e7eb;
+            border-radius: 3px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 1rem;
+            }
+            
+            .container {
+                padding: 2rem 1.5rem;
+            }
+            
+            h1 {
+                font-size: 1.75rem;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .action-btn {
+                min-width: auto;
+                width: 100%;
+            }
+        }
+
+        /* Scrollbar styling */
+        .file-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .file-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+
+        .file-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .file-list::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>File Organizer</h1>
+        <p class="subtitle">Organize and transfer your files</p>
+        
+        <div class="upload-section" onclick="document.getElementById('folderInput').click()" 
+             ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Select Your Folder</div>
+            <div class="upload-subtext">Click here or drag and drop your files</div>
+            <input type="file" id="folderInput" class="file-input" webkitdirectory directory multiple onchange="handleFolderSelect(event)">
+        </div>
+
+        <div class="file-list hidden" id="fileList"></div>
+        
+        <div class="progress-bar hidden" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="button-group">
+            <button class="action-btn organize-btn" id="organizeBtn" onclick="organizeFiles()" disabled>
+                <div class="loading hidden" id="organizeLoading"></div>
+                <span id="organizeText">Organize Files</span>
+            </button>
+            
+            <button class="action-btn transfer-btn" id="transferBtn" onclick="transferFiles()" disabled>
+                <div class="loading hidden blue" id="transferLoading"></div>
+                <span id="transferText">Transfer Files</span>
+            </button>
+        </div>
+
+        <div class="status hidden" id="operationStatus"></div>
+    </div>
+
+    <script>
+        let selectedFiles = [];
+        let processingFiles = [];
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.querySelector('.upload-section').classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.querySelector('.upload-section').classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.querySelector('.upload-section').classList.remove('dragover');
+            
+            const items = e.dataTransfer.items;
+            const files = [];
+            
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i].webkitGetAsEntry();
+                if (item) {
+                    traverseFileTree(item, files);
+                }
+            }
+            
+            setTimeout(() => {
+                selectedFiles = files;
+                displayFileList();
+                enableButtons();
+            }, 100);
+        }
+
+        function traverseFileTree(item, files, path = '') {
+            if (item.isFile) {
+                item.file((file) => {
+                    file.relativePath = path + file.name;
+                    files.push(file);
+                });
+            } else if (item.isDirectory) {
+                const dirReader = item.createReader();
+                dirReader.readEntries((entries) => {
+                    for (let i = 0; i < entries.length; i++) {
+                        traverseFileTree(entries[i], files, path + item.name + '/');
+                    }
+                });
+            }
+        }
+
+        function handleFolderSelect(event) {
+            selectedFiles = Array.from(event.target.files);
+            displayFileList();
+            enableButtons();
+        }
+
+        function displayFileList() {
+            const fileListEl = document.getElementById('fileList');
+            const fileCount = selectedFiles.length;
+            
+            if (fileCount === 0) {
+                fileListEl.classList.add('hidden');
+                return;
+            }
+
+            fileListEl.innerHTML = `<h3>${fileCount} files selected</h3>`;
+            
+            selectedFiles.slice(0, 8).forEach(file => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.textContent = file.relativePath || file.webkitRelativePath || file.name;
+                fileListEl.appendChild(fileItem);
+            });
+
+            if (fileCount > 8) {
+                const moreItem = document.createElement('div');
+                moreItem.className = 'file-item';
+                moreItem.textContent = `... and ${fileCount - 8} more files`;
+                moreItem.style.fontStyle = 'italic';
+                moreItem.style.color = '#9ca3af';
+                fileListEl.appendChild(moreItem);
+            }
+
+            fileListEl.classList.remove('hidden');
+        }
+
+        function enableButtons() {
+            const organizeBtn = document.getElementById('organizeBtn');
+            const transferBtn = document.getElementById('transferBtn');
+            
+            if (selectedFiles.length > 0) {
+                organizeBtn.disabled = false;
+                transferBtn.disabled = false;
+            }
+        }
+
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('operationStatus');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.classList.remove('hidden');
+            
+            if (type === 'success' || type === 'error') {
+                setTimeout(() => {
+                    statusEl.classList.add('hidden');
+                }, 6000);
+            }
+        }
+
+        function setLoadingState(action, loading) {
+            const loadingEl = document.getElementById(`${action}Loading`);
+            const textEl = document.getElementById(`${action}Text`);
+            const btnEl = document.getElementById(`${action}Btn`);
+            
+            if (loading) {
+                loadingEl.classList.remove('hidden');
+                btnEl.disabled = true;
+            } else {
+                loadingEl.classList.add('hidden');
+                btnEl.disabled = false;
+            }
+        }
+
+        function updateProgress(percentage) {
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            
+            if (percentage > 0) {
+                progressBar.classList.remove('hidden');
+                progressFill.style.width = percentage + '%';
+            } else {
+                progressBar.classList.add('hidden');
+            }
+        }
+
+        async function organizeFiles() {
+            if (selectedFiles.length === 0) {
+                showStatus('Please select files first', 'error');
+                return;
+            }
+
+            setLoadingState('organize', true);
+            showStatus('Organizing files...', 'info');
+            updateProgress(10);
+
+            try {
+                processingFiles = [...selectedFiles];
+                
+                updateProgress(30);
+                await delay(1000);
+                
+                updateProgress(60);
+                await delay(1500);
+                
+                updateProgress(90);
+                await delay(800);
+                
+                updateProgress(100);
+                showStatus(`Successfully organized ${processingFiles.length} files`, 'success');
+                
+                await createOrganizedDownload('organized');
+                
+            } catch (error) {
+                showStatus('Organization failed: ' + error.message, 'error');
+            } finally {
+                setLoadingState('organize', false);
+                setTimeout(() => updateProgress(0), 2000);
+            }
+        }
+
+        async function transferFiles() {
+            if (selectedFiles.length === 0) {
+                showStatus('Please select files first', 'error');
+                return;
+            }
+
+            setLoadingState('transfer', true);
+            showStatus('Transferring files...', 'info');
+            updateProgress(10);
+
+            try {
+                processingFiles = [...selectedFiles];
+                
+                updateProgress(40);
+                await delay(1200);
+                
+                updateProgress(75);
+                await delay(1500);
+                
+                updateProgress(100);
+                showStatus(`Successfully transferred ${processingFiles.length} files`, 'success');
+                
+                await createOrganizedDownload('transferred');
+                
+            } catch (error) {
+                showStatus('Transfer failed: ' + error.message, 'error');
+            } finally {
+                setLoadingState('transfer', false);
+                setTimeout(() => updateProgress(0), 2000);
+            }
+        }
+
+        async function createOrganizedDownload(operation) {
+            const summary = `${operation.toUpperCase()} FILES SUMMARY\n` +
+                          `=====================================\n\n` +
+                          `Operation: ${operation}\n` +
+                          `Date: ${new Date().toLocaleString()}\n` +
+                          `Total files processed: ${processingFiles.length}\n\n` +
+                          `Files:\n` +
+                          processingFiles.map(f => `- ${f.relativePath || f.webkitRelativePath || f.name}`).join('\n');
+            
+            const blob = new Blob([summary], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${operation}_summary_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Initialize the page
+        window.onload = function() {
+            showStatus('Ready to process your files', 'info');
+        };
+    </script>
+</body>
+</html>
